@@ -2,6 +2,39 @@
 #include <cmath>
 #include <stdexcept>
 
+//Validates the inputs of the Black-Scholes constructor and returns the time step h = T / N.
+//The checks are done here because the arguments of a delegated constructor are evaluated
+//static method because these helpers are local to this file and add no member to the class.
+static double checked_time_step(Option* option, int depth, double volatility)
+{
+	if (option == nullptr)
+		throw std::invalid_argument("Option cannot be null");
+	if (depth <= 0)
+		throw std::invalid_argument("Depth must be positive for the Black-Scholes approximation");
+	if (option->getExpiry() <= 0)
+		throw std::invalid_argument("Expiry must be positive for the Black-Scholes approximation");
+	if (volatility <= 0)
+		throw std::invalid_argument("Volatility must be positive");
+	return option->getExpiry() / depth;
+}
+//U = exp((r + sigma^2 / 2) h + sigma sqrt(h)) - 1
+static double bs_up(Option* option, int depth, double r, double volatility)
+{
+	double h = checked_time_step(option, depth, volatility);
+	return std::exp((r + volatility * volatility / 2) * h + volatility * std::sqrt(h)) - 1;
+}
+//D = exp((r + sigma^2 / 2) h - sigma sqrt(h)) - 1
+static double bs_down(Option* option, int depth, double r, double volatility)
+{
+	double h = checked_time_step(option, depth, volatility);
+	return std::exp((r + volatility * volatility / 2) * h - volatility * std::sqrt(h)) - 1;
+}
+//R = exp(r h) - 1
+static double bs_rate(Option* option, int depth, double r, double volatility)
+{
+	double h = checked_time_step(option, depth, volatility);
+	return std::exp(r * h) - 1;
+}
 CRRPricer::CRRPricer(Option* option, int depth, double asset_price, double up, double down, double interest_rate)
 	: _option(option), _depth(depth), _asset_price(asset_price),
 	  _up(up), _down(down), _interest_rate(interest_rate), _computed(false)
@@ -32,12 +65,13 @@ CRRPricer::CRRPricer(Option* option, int depth, double asset_price, double up, d
 //builds the pricer as an approx of black scholes
 //input : option, depth n, asset_price s0, r the continuous rate, volatility sigma
 //output : nothing
-//h is t divided by n, then u d and r are computed and the first constructor is called
+//U, D and R are obtained through helper functions that first validate the inputs,
+//then the first constructor is called with these parameters.
 CRRPricer::CRRPricer(Option* option, int depth, double asset_price, double r, double volatility)
-	: CRRPricer(option, depth, asset_price,
-		std::exp((r + volatility * volatility / 2) * (option->getExpiry() / depth) + volatility * std::sqrt(option->getExpiry() / depth)) - 1,
-		std::exp((r + volatility * volatility / 2) * (option->getExpiry() / depth) - volatility * std::sqrt(option->getExpiry() / depth)) - 1,
-		std::exp(r * (option->getExpiry() / depth)) - 1)
+		: CRRPricer(option, depth, asset_price,
+		bs_up(option, depth, r, volatility),
+		bs_down(option, depth, r, volatility),
+		bs_rate(option, depth, r, volatility))
 {
 }
 
