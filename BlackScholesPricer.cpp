@@ -8,6 +8,10 @@ BlackScholesPricer::BlackScholesPricer(EuropeanVanillaOption* option, double ass
 {
 	if (option == nullptr)
 		throw std::invalid_argument("Option cannot be null");
+	if (asset_price <= 0)
+    	throw std::invalid_argument("Asset price must be positive");
+	if (volatility <= 0)
+    	throw std::invalid_argument("Volatility must be positive");
 }
 
 BlackScholesPricer::BlackScholesPricer(EuropeanDigitalOption* option, double asset_price, double interest_rate, double volatility)
@@ -16,6 +20,10 @@ BlackScholesPricer::BlackScholesPricer(EuropeanDigitalOption* option, double ass
 {
 	if (option == nullptr)
 		throw std::invalid_argument("Option cannot be null");
+	if (asset_price <= 0)
+    	throw std::invalid_argument("Asset price must be positive");
+	if (volatility <= 0)
+    	throw std::invalid_argument("Volatility must be positive");
 }
 
 // _strike is readable because BlackScholesPricer is a friend of both classes
