@@ -62,6 +62,14 @@ BlackScholesMCPricer::BlackScholesMCPricer(Option* option, double initial_price,
 	: _option(option), _initial_price(initial_price), _interest_rate(interest_rate), _volatility(volatility),
 	  _nb_paths(0), _current_estimate(0.0), _sum_squares(0.0), _pilot_done(false), _exercise_now(false)
 {
+	if (option == nullptr)
+		throw std::invalid_argument("Option cannot be null");
+	if (initial_price <= 0)
+		throw std::invalid_argument("Initial price must be positive");
+	if (volatility <= 0)
+		throw std::invalid_argument("Volatility must be positive");
+	if (option->getExpiry() <= 0)
+		throw std::invalid_argument("Expiry must be positive");
 }
 
 
